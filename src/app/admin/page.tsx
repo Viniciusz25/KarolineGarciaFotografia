@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { supabase, CDN_MANIFEST } from "@/lib/supabase";
+import AdminProofingTab from "@/components/AdminProofingTab";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -33,6 +34,7 @@ import {
   Camera,
   Film,
   Play,
+  Heart,
 } from "lucide-react";
 import {
   DndContext,
@@ -304,7 +306,7 @@ export default function AdminDashboard() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<
-    "albums" | "photos" | "categories" | "settings"
+    "albums" | "photos" | "categories" | "settings" | "proofing"
   >("albums");
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -1896,6 +1898,22 @@ export default function AdminDashboard() {
           >
             <Settings className="w-4 h-4 mr-2.5" />
             4. Personalizar Site (Home, Sobre e Contato)
+          </button>
+
+          <button
+            onClick={() => setActiveTab("proofing")}
+            className={clsx(
+              "py-4 px-3 font-medium transition-all border-b-2 flex items-center text-xs tracking-wide whitespace-nowrap cursor-pointer",
+              activeTab === "proofing"
+                ? "border-[#cba37b] text-[#cba37b]"
+                : "border-transparent text-white/50 hover:text-white/90"
+            )}
+          >
+            <Heart className="w-4 h-4 mr-2.5" />
+            5. Seleção de Clientes
+            <span className="ml-2 bg-[#cba37b]/25 text-[#cba37b] text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full font-semibold">
+              Novo
+            </span>
           </button>
         </div>
       </div>
@@ -3822,6 +3840,11 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
+        {/* ============================================================================================== */}
+        {/* TAB 5: SELEÇÃO DE FOTOS PARA CLIENTES (ESTILO PIXIESET) */}
+        {/* ============================================================================================== */}
+        {activeTab === "proofing" && <AdminProofingTab showToast={showToast} />}
       </main>
 
       {/* MODAIS DE AJUSTE DE FOCO (PORTAL) */}

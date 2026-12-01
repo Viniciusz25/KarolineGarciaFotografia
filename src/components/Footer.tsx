@@ -27,7 +27,7 @@ export default function Footer({ inHome = false }: { inHome?: boolean } = {}) {
     fetchCats();
   }, []);
 
-  if (pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/selecao")) {
     return null;
   }
 

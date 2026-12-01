@@ -57,7 +57,7 @@ export default function Navbar() {
     }
   }, [pathname]);
 
-  if (pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/selecao")) {
     return null;
   }
 

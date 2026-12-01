@@ -7,8 +7,8 @@ import { usePathname } from "next/navigation";
 export default function FloatingWhatsApp() {
   const pathname = usePathname();
 
-  // Esconder no painel admin
-  if (pathname?.startsWith("/admin")) {
+  // Esconder no painel admin e na página exclusiva de seleção do cliente
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/selecao")) {
     return null;
   }
 
