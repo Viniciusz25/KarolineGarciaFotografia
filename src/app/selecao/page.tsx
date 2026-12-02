@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -663,239 +664,247 @@ function SelecaoContent() {
         )}
       </main>
 
-      {/* LIGHTBOX EM TELA CHEIA COM SELEÇÃO E COMENTÁRIO */}
-      <AnimatePresence>
-        {lightboxIndex !== null && filteredPhotos[lightboxIndex] && (() => {
-          const current = filteredPhotos[lightboxIndex];
-          return (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex flex-col items-center justify-between p-4 md:p-8"
-              onClick={closeLightbox}
-              onTouchStart={(e) => {
-                touchStartX.current = e.touches[0].clientX;
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current === null) return;
-                const delta = e.changedTouches[0].clientX - touchStartX.current;
-                if (Math.abs(delta) > 45) {
-                  if (delta < 0) nextPhoto();
-                  else prevPhoto();
-                }
-                touchStartX.current = null;
-              }}
-            >
-              {/* Topo do Lightbox */}
-              <div
-                className="w-full max-w-6xl flex items-center justify-between z-50"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-white/70 text-xs font-mono bg-white/10 px-3 py-1.5 rounded-full">
-                    {current.original_filename}
-                  </span>
-                  <span className="text-white/50 text-xs">
-                    {lightboxIndex + 1} / {filteredPhotos.length}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={(e) => toggleSelectPhoto(current, e)}
-                    className={clsx(
-                      "px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer",
-                      current.is_selected
-                        ? "bg-[#cba37b] text-[#120f0e]"
-                        : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-                    )}
-                  >
-                    <Heart
-                      className={clsx(
-                        "w-4 h-4",
-                        current.is_selected && "fill-current"
-                      )}
-                    />
-                    {current.is_selected ? "Selecionada" : "Selecionar Foto"}
-                  </button>
-                  <button
-                    type="button"
+      {/* LIGHTBOX EM TELA CHEIA + MODAL DE CONFIRMAÇÃO (PORTAL NO BODY PARA CENTRALIZAR SEMPRE NA TELA DO CELULAR) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <AnimatePresence>
+              {lightboxIndex !== null && filteredPhotos[lightboxIndex] && (() => {
+                const current = filteredPhotos[lightboxIndex];
+                return (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="fixed inset-0 h-[100dvh] w-screen z-[100] bg-black/95 backdrop-blur-md flex flex-col items-center justify-between p-4 md:p-8 overflow-hidden"
                     onClick={closeLightbox}
-                    className="bg-white/10 hover:bg-white/20 text-white p-2.5 rounded-full cursor-pointer"
-                    aria-label="Fechar"
+                    onTouchStart={(e) => {
+                      touchStartX.current = e.touches[0].clientX;
+                    }}
+                    onTouchEnd={(e) => {
+                      if (touchStartX.current === null) return;
+                      const delta = e.changedTouches[0].clientX - touchStartX.current;
+                      if (Math.abs(delta) > 45) {
+                        if (delta < 0) nextPhoto();
+                        else prevPhoto();
+                      }
+                      touchStartX.current = null;
+                    }}
                   >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+                    {/* Topo do Lightbox */}
+                    <div
+                      className="w-full max-w-6xl flex items-center justify-between gap-2 z-50 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-white/80 text-[11px] font-mono bg-white/10 px-3 py-1.5 rounded-full truncate max-w-[140px] sm:max-w-xs">
+                          {current.original_filename}
+                        </span>
+                        <span className="text-white/50 text-xs shrink-0">
+                          {lightboxIndex + 1}/{filteredPhotos.length}
+                        </span>
+                      </div>
 
-              {/* Setas */}
-              {filteredPhotos.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={prevPhoto}
-                    className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/75 text-white p-3 rounded-full border border-white/10 cursor-pointer z-50"
-                  >
-                    <ChevronLeft className="w-6 h-6" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextPhoto}
-                    className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/75 text-white p-3 rounded-full border border-white/10 cursor-pointer z-50"
-                  >
-                    <ChevronRight className="w-6 h-6" />
-                  </button>
-                </>
-              )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => toggleSelectPhoto(current, e)}
+                          className={clsx(
+                            "px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer",
+                            current.is_selected
+                              ? "bg-[#cba37b] text-[#120f0e]"
+                              : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
+                          )}
+                        >
+                          <Heart
+                            className={clsx(
+                              "w-4 h-4",
+                              current.is_selected && "fill-current"
+                            )}
+                          />
+                          <span className="hidden sm:inline">
+                            {current.is_selected ? "Selecionada" : "Selecionar Foto"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={closeLightbox}
+                          className="bg-white/10 hover:bg-white/20 text-white p-2 rounded-full cursor-pointer"
+                          aria-label="Fechar"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
 
-              {/* Imagem Ampliada */}
-              <div
-                className="relative flex-1 w-full flex items-center justify-center my-4 overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <img
-                  src={current.url}
-                  alt={current.original_filename}
-                  draggable={false}
-                  className="max-w-full max-h-[68vh] object-contain rounded-lg select-none shadow-2xl"
-                />
-                <span className="pointer-events-none select-none absolute text-white/25 font-serif italic text-2xl md:text-3xl tracking-widest -rotate-12">
-                  @karolinegarcia.fotografia
-                </span>
-              </div>
+                    {/* Setas */}
+                    {filteredPhotos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={prevPhoto}
+                          className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2.5 md:p-3 rounded-full border border-white/15 cursor-pointer z-50"
+                        >
+                          <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={nextPhoto}
+                          className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2.5 md:p-3 rounded-full border border-white/15 cursor-pointer z-50"
+                        >
+                          <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
+                        </button>
+                      </>
+                    )}
 
-              {/* Campo de Observação na Foto */}
-              {!isLockedSubmitted && (
-                <div
-                  className="w-full max-w-xl flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-2 z-50"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <MessageSquare className="w-4 h-4 text-[#cba37b] ml-2 shrink-0" />
-                  <input
-                    type="text"
-                    value={commentDraft}
-                    onChange={(e) => setCommentDraft(e.target.value)}
-                    placeholder="Alguma observação para edição nesta foto? (ex: quero em P&B)"
-                    className="flex-1 bg-transparent text-xs text-white placeholder:text-white/45 outline-none px-1"
-                  />
-                  <button
-                    type="button"
-                    disabled={savingComment}
-                    onClick={() => handleSaveComment(current)}
-                    className="bg-[#cba37b] hover:bg-white text-[#120f0e] text-[11px] font-semibold px-3.5 py-2 rounded-lg transition-colors cursor-pointer shrink-0"
-                  >
-                    {savingComment ? "..." : "Salvar Nota"}
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
+                    {/* Imagem Ampliada */}
+                    <div
+                      className="relative flex-1 min-h-0 w-full flex items-center justify-center my-3 overflow-hidden"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <img
+                        src={current.url}
+                        alt={current.original_filename}
+                        draggable={false}
+                        className="max-w-full max-h-full object-contain rounded-lg select-none shadow-2xl"
+                      />
+                      <span className="pointer-events-none select-none absolute text-white/25 font-serif italic text-xl md:text-3xl tracking-widest -rotate-12">
+                        @karolinegarcia.fotografia
+                      </span>
+                    </div>
 
-      {/* MODAL DE CONFIRMAÇÃO FINAL */}
-      <AnimatePresence>
-        {showSubmitModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setShowSubmitModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-[#2d2422]/10 space-y-5"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="text-[10px] uppercase tracking-[0.3em] text-[#cba37b] font-semibold">
-                    Confirmar Envio
-                  </span>
-                  <h2 className="font-serif text-2xl text-[#2d2422] mt-1">
-                    Finalizar Seleção de Fotos
-                  </h2>
-                </div>
-                <button
-                  type="button"
+                    {/* Campo de Observação na Foto */}
+                    {!isLockedSubmitted && (
+                      <div
+                        className="w-full max-w-xl flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-2 z-50 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <MessageSquare className="w-4 h-4 text-[#cba37b] ml-2 shrink-0" />
+                        <input
+                          type="text"
+                          value={commentDraft}
+                          onChange={(e) => setCommentDraft(e.target.value)}
+                          placeholder="Observação nesta foto? (ex: quero em P&B)"
+                          className="flex-1 bg-transparent text-xs text-white placeholder:text-white/45 outline-none px-1 min-w-0"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingComment}
+                          onClick={() => handleSaveComment(current)}
+                          className="bg-[#cba37b] hover:bg-white text-[#120f0e] text-[11px] font-semibold px-3.5 py-2 rounded-lg transition-colors cursor-pointer shrink-0"
+                        >
+                          {savingComment ? "..." : "Salvar"}
+                        </button>
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })()}
+            </AnimatePresence>
+
+            {/* MODAL DE CONFIRMAÇÃO FINAL */}
+            <AnimatePresence>
+              {showSubmitModal && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 h-[100dvh] w-screen z-[110] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
                   onClick={() => setShowSubmitModal(false)}
-                  className="text-[#2d2422]/40 hover:text-[#2d2422] p-1 cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+                  <motion.div
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="bg-white rounded-2xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-[#2d2422]/10 space-y-5 my-auto"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.3em] text-[#cba37b] font-semibold">
+                          Confirmar Envio
+                        </span>
+                        <h2 className="font-serif text-2xl text-[#2d2422] mt-1">
+                          Finalizar Seleção de Fotos
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowSubmitModal(false)}
+                        className="text-[#2d2422]/40 hover:text-[#2d2422] p-1 cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
 
-              <div className="bg-[#f4ede8] rounded-xl p-4 space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#2d2422]/70">Fotos selecionadas:</span>
-                  <strong className="text-[#2d2422]">{selectedCount} foto(s)</strong>
-                </div>
-                {maxPhotos > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-[#2d2422]/70">Inclusas no pacote:</span>
-                    <span>{maxPhotos} foto(s)</span>
-                  </div>
-                )}
-                {extraCount > 0 && (
-                  <div className="flex justify-between text-[#9c7246] font-semibold pt-1 border-t border-[#2d2422]/10">
-                    <span>Fotos extras selecionadas:</span>
-                    <span>
-                      +{extraCount} foto(s)
-                      {gallery.extra_photo_price
-                        ? ` (R$ ${(extraCount * Number(gallery.extra_photo_price))
-                            .toFixed(2)
-                            .replace(".", ",")})`
-                        : ""}
-                    </span>
-                  </div>
-                )}
-              </div>
+                    <div className="bg-[#f4ede8] rounded-xl p-4 space-y-1.5 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-[#2d2422]/70">Fotos selecionadas:</span>
+                        <strong className="text-[#2d2422]">{selectedCount} foto(s)</strong>
+                      </div>
+                      {maxPhotos > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-[#2d2422]/70">Inclusas no pacote:</span>
+                          <span>{maxPhotos} foto(s)</span>
+                        </div>
+                      )}
+                      {extraCount > 0 && (
+                        <div className="flex justify-between text-[#9c7246] font-semibold pt-1 border-t border-[#2d2422]/10">
+                          <span>Fotos extras selecionadas:</span>
+                          <span>
+                            +{extraCount} foto(s)
+                            {gallery.extra_photo_price
+                              ? ` (R$ ${(extraCount * Number(gallery.extra_photo_price))
+                                  .toFixed(2)
+                                  .replace(".", ",")})`
+                              : ""}
+                          </span>
+                        </div>
+                      )}
+                    </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#2d2422]/80 mb-1.5">
-                  Observações gerais para a Karoline (opcional)
-                </label>
-                <textarea
-                  rows={3}
-                  value={clientNotes}
-                  onChange={(e) => setClientNotes(e.target.value)}
-                  placeholder="Ex: Adorei o ensaio! Gostaria de tons bem naturais..."
-                  className="w-full px-3.5 py-2.5 bg-[#f4ede8]/60 border border-[#2d2422]/15 rounded-xl text-sm outline-none focus:border-[#cba37b]"
-                />
-              </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#2d2422]/80 mb-1.5">
+                        Observações gerais para a Karoline (opcional)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={clientNotes}
+                        onChange={(e) => setClientNotes(e.target.value)}
+                        placeholder="Ex: Adorei o ensaio! Gostaria de tons bem naturais..."
+                        className="w-full px-3.5 py-2.5 bg-[#f4ede8]/60 border border-[#2d2422]/15 rounded-xl text-sm outline-none focus:border-[#cba37b]"
+                      />
+                    </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSubmitModal(false)}
-                  className="px-5 py-3 rounded-xl text-xs font-medium text-[#2d2422]/70 hover:bg-[#f4ede8] cursor-pointer"
-                >
-                  Revisar Fotos
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleFinalizeSelection}
-                  className="bg-[#120f0e] hover:bg-[#cba37b] hover:text-[#120f0e] text-white px-6 py-3 rounded-xl text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" />
-                  )}
-                  Confirmar e Enviar Seleção
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowSubmitModal(false)}
+                        className="px-4 py-3 rounded-xl text-xs font-medium text-[#2d2422]/70 hover:bg-[#f4ede8] cursor-pointer"
+                      >
+                        Revisar Fotos
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleFinalizeSelection}
+                        className="bg-[#120f0e] hover:bg-[#cba37b] hover:text-[#120f0e] text-white px-5 py-3 rounded-xl text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {submitting ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4" />
+                        )}
+                        Confirmar e Enviar
+                      </button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -12,8 +12,12 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Desativa o Lenis na Home (/) para permitir o CSS Scroll Snap
-    if (pathname === '/') {
+    // Desativa o Lenis na Home (/), no Admin e na página de Seleção para rolagem nativa fluida no celular
+    if (
+      pathname === '/' ||
+      pathname?.startsWith('/admin') ||
+      pathname?.startsWith('/selecao')
+    ) {
       return;
     }
 
